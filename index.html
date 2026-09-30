@@ -87,6 +87,14 @@
   .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
   .links a{color:var(--link);text-decoration:none;font-size:.83rem;border:1px solid rgba(91,200,222,.4);padding:7px 12px;border-radius:8px}
   footer{max-width:900px;margin:14px auto 0;color:var(--text-dim);font-size:.8rem;line-height:1.6;text-align:center}
+  /* 그림 (figs.js) — 그림 안에 흰 종이 바탕이 들어 있다 */
+  .figbox{background:var(--panel-light);border:1px solid rgba(234,244,255,.14);border-radius:12px;margin:0 0 14px;padding:2px 14px 14px}
+  .figbox>summary{cursor:pointer;font-weight:800;font-size:.95rem;padding:10px 0;color:var(--text)}
+  .figbox>summary small{font-weight:600;color:var(--text-dim);margin-left:6px}
+  .fig-gallery figcaption,.learnFigs figcaption{color:var(--text-dim)}
+  .learnFigs{margin-top:14px}
+  .learnFigs .lfh{font-size:.84rem;color:var(--text-dim);font-weight:700;margin-bottom:8px}
+  @media(max-width:560px){.figbox{padding:2px 8px 10px}}
   @media(max-width:560px){body{padding:14px 10px 60px}.panel{padding:15px}.segBtn{padding:12px 13px}.tab{padding:12px 8px}}
 </style>
 </head>
@@ -113,6 +121,7 @@
 
   <section id="secLearn">
     <div class="panel">
+      <div id="figAll"></div>
       <div class="row">
         <span class="lab">물체</span>
         <div class="seg" id="shapeSeg"></div>
@@ -132,6 +141,7 @@
       </div>
 
       <div class="explain" id="learnExplain"></div>
+      <div class="learnFigs" id="learnFigs"></div>
     </div>
   </section>
 
@@ -167,6 +177,9 @@
 </div>
 <footer>기초제도 Ⅲ. 제도의 기본 도법 — 4. 특수 투상도 그리기<br>제작: hong · 기계 계열 특성화고 수업 보조 도구</footer>
 
+<!-- 그림 — 공용 도우미 fig.js(사본 금지) + 이 도구의 그림 모음 figs.js. 비교하기와 수업 슬라이드가 함께 쓴다 -->
+<script src="https://hongyul67-cpu.github.io/links/fig.js"></script>
+<script src="figs.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/collector.js" data-tool="특수 투상도 비교기"></script>
 <script src="https://hongyul67-cpu.github.io/links/rank.js" data-tool="제도 마스터" data-pace="class"></script>
 <script>
@@ -477,8 +490,27 @@ function buildGallery(){
   });
   paint.forEach(f=>f());
 }
+/* 그림 — 맨 위 「그림으로 먼저 보기」(전부) + 고른 투상법 설명 아래(그 투상법 것만) */
+let figMethod=null;
+function figKeys(mid){
+  if(!window.FIG||!window.FIGS) return [];
+  return Object.keys(FIGS).filter(k=>!mid||(FIGS[k].cards||[]).indexOf(mid)>=0);
+}
+(function(){
+  const all=figKeys(null), box=el("figAll");
+  if(!all.length) return;
+  box.innerHTML='<details class="figbox"><summary>🖼️ 그림으로 먼저 보기 <small>'+all.length+'장 · 그림을 누르면 크게</small></summary>'+
+    FIG.gallery(all)+'</details>';
+})();
+function renderLearnFigs(){
+  if(figMethod===curMethod) return;
+  figMethod=curMethod;
+  const ks=figKeys(curMethod), box=el("learnFigs");
+  box.innerHTML=ks.length?'<div class="lfh">🖼️ '+METHODS[curMethod].label+' — 그림으로 보기</div>'+FIG.gallery(ks):'';
+}
 function renderLearn(){
   buildGallery();
+  renderLearnFigs();
   const M=METHODS[curMethod];
   bigCap.textContent=M.label;
   drawShape(bigCv,curShape,curMethod,{showVP:true,dist:dist});

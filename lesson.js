@@ -14,6 +14,7 @@
      index.html 의 drawShape(캔버스, 물체, 투상법, 옵션) 을 window.TFIG 로 받아 쓴다.
      소실점 표시(showVP)까지 도구가 하던 그대로다. 여기서 다시 계산하지 않는다.
      슬라이드에만 필요한 그림 5개만 아래 「새로 그린 것」에 있다.
+     → 2026-09-30 그 5개를 figs.js 로 옮겼다(비교하기 화면과 같은 그림). 여기 것은 fig.js 를 못 불렀을 때만 쓴다.
 
    ▸ 비교하기 화면(도구 본체)은 그대로 둔다. 슬라이드는 별도의 한 벌이다.
    ══════════════════════════════════════════════════════════════ */
@@ -146,21 +147,35 @@ NEW.steps = S(280, 84,
   }).join('') +
   '<text class="tx" x="140" y="76" text-anchor="middle">1점 · 2점 · 3점 투시도 모두 같은 순서로 그린다</text>');
 
+/* ══════════ figs.js 의 그림 — 비교하기 화면과 같은 그림 ══════════
+   (2026-09-30 그림04) 위 「새로 그린 것」 5장은 figs.js 로 옮겨 규격대로 다시 그렸다
+   (흰 종이 바탕 · 글자 16). fig.js 를 못 불렀을 때만 옛 그림을 쓴다. */
+function F(key, old, hide) {
+  var G = window.FIG;
+  /* hide — 그 장의 빈칸·퀴즈 정답이 되는 이름표(ans)를 ? 로 가린다 (정답 유출 방지) */
+  if (G && G.has && G.has(key)) return one(G.svgOf(key, hide ? { labels: false } : {}));
+  return old ? one(old) : '';
+}
+
 /* ══════════ 그림 등록 ══════════ */
 var FIGS = {
   orthoVsIso: function () {
     return two(cv('L', 'ortho', { pad: 14 }), '정투상도 — 평면 도형',
                cv('L', 'iso', { pad: 14 }), '등각 투상도 — 입체도');
   },
-  tree:  function () { return one(NEW.tree); },
+  tree:  function () { return F('kinds', NEW.tree); },
   iso:   function () { return one(cv('step', 'iso', { pad: 16 })); },
-  axes:  function () { return one(NEW.axes); },
+  axes:  function () { return F('isoAxes', NEW.axes); },
+  isoAngle: function () { return F('isoAngle', '', 1); },
+  dimAxes:  function () { return F('dimAxes', '', 1); },
+  cavCab:   function () { return F('cavCab', '', 1); },
+  rays:     function () { return F('rays'); },
   dim:   function () {
     return two(cv('L', 'iso', { pad: 14 }), '등각 — 세 축이 모두 같은 비율',
                cv('L', 'dim', { pad: 14 }), '부등각 — 한 축을 줄여 그린다');
   },
   cav:   function () { return one(cv('house', 'cav', { pad: 16 })); },
-  obl:   function () { return one(NEW.obl); },
+  obl:   function () { return F('oblAngle', NEW.obl); },
   cavcab: function () {
     return two(cv('L', 'cav', { pad: 14 }), '카발리에 — 깊이 1배',
                cv('L', 'cab', { pad: 14 }), '캐비닛 — 깊이 1/2배');
@@ -168,8 +183,8 @@ var FIGS = {
   p1:    function () { return one(cv('house', 'p1', { pad: 20, showVP: true })); },
   p2:    function () { return one(cv('house', 'p2', { pad: 20, showVP: true })); },
   p3:    function () { return one(cv('house', 'p3', { pad: 20, showVP: true })); },
-  terms: function () { return one(NEW.terms); },
-  steps: function () { return one(NEW.steps); },
+  terms: function () { return F('perspTerms', NEW.terms); },
+  steps: function () { return F('perspSteps', NEW.steps); },
   vpCmp: function () {
     return two(cv('T', 'iso', { pad: 14, showVP: true }), '평행투상 — 소점 0개',
                cv('T', 'p2', { pad: 20, showVP: true }), '투시투상 — 소점이 보인다');
@@ -224,7 +239,7 @@ var LESSON = [
   anso:['물체의 중심선','직각으로 만나는 세 모서리','투상면의 테두리','시선의 방향'], ansa:1,
   anse:'직각으로 만나는 <b>세 모서리</b>를 축으로 삼아 3면을 한 그림에 나타낸다.' },
 
-{ u:'2. 축측 투상도', t:'등각 투상도', fig:'iso', cap:'세 면이 한꺼번에 보인다',
+{ u:'2. 축측 투상도', t:'등각 투상도', fig:'isoAngle', cap:'세 면이 한꺼번에 보인다',
   pts:['물체 밑면의 경사가 지면과 {{30}}°가 되도록 잡는다.',
        '그러면 세 모서리가 <b>120°</b>의 등각을 이루며 3면이 동시에 보인다.',
        '세 축의 길이 비율은 <b>1 : 1 : 1</b>로 한다.',
@@ -244,7 +259,7 @@ var LESSON = [
   anso:['밑면 경사 30°','세 모서리 120° 등각','정면의 실제 모양','소점 1개'], ansa:1,
   anse:'축을 바꿔도 <b>세 모서리 120°</b>는 지켜야 등각 투상도다.' },
 
-{ u:'2. 축측 투상도', t:'부등각 투상도', fig:'dim', cap:'한 축만 줄여 그린다',
+{ u:'2. 축측 투상도', t:'부등각 투상도', fig:'dimAxes', cap:'한 축만 줄여 그린다',
   pts:['좌우 수직면은 투상면에 대해 등각이지만 평면만 다른 경사각을 갖는 것이 {{2등각}} 투상도다.',
        '물체의 3면이 <b>각각 다른</b> 경사를 갖는 것이 부등각 투상도다.',
        '수직으로 만나는 세 축 가운데 <b>2개는 같은 척도</b>로 그린다.',
@@ -294,7 +309,7 @@ var LESSON = [
   anso:['30° · 깊이 1배','45° · 깊이 1/2','60° · 깊이 3/4','45° · 깊이 1배'], ansa:1,
   anse:'경사각 <b>45°</b>, 깊이 <b>1/2</b>. 정육면체가 가장 자연스럽게 보이는 조건이다.' },
 
-{ u:'3. 사투상도', t:'축성 제도와 가구 제도', fig:'cavcab', cap:'쓰임에 따라 비율을 고른다',
+{ u:'3. 사투상도', t:'축성 제도와 가구 제도', fig:'cavCab', cap:'쓰임에 따라 비율을 고른다',
   pts:['<b>축성 제도</b>에 쓰는 사투상도는 세 축 길이를 {{1 : 1 : 1}} 로 하고 평면에 <b>45°</b> 경사를 준다.',
        '<b>가구 제도</b>인 경우에는 세 축 길이를 <b>1 : 1 : 1/2</b> 로 그린다.',
        '같은 물체라도 <b>경사각과 경사면 길이</b>에 따라 시각적 효과가 달라진다.'],
@@ -304,7 +319,7 @@ var LESSON = [
   anse:'가구 제도는 <b>1 : 1 : 1/2</b>, 축성 제도는 1 : 1 : 1 이다.' },
 
 /* ───────── 4. 투시 투상도 ───────── */
-{ u:'4. 투시 투상도', t:'투시 투상도란', fig:'p1', cap:'멀수록 작아진다',
+{ u:'4. 투시 투상도', t:'투시 투상도란', fig:'rays', cap:'멀수록 작아진다',
   pts:['화면을 물체의 앞이나 뒤에 놓고, 시점에서 본 시선이 <b>화면과 만나는 점</b>을 잇는다.',
        '방사선으로 이어 {{원근감}}을 느낄 수 있게 그린 것이다.',
        '<b>건축 · 토목 · 교량</b>을 그릴 때 많이 쓴다.',
