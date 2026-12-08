@@ -31,7 +31,7 @@
 
 var st = document.createElement('style');
 st.textContent =
-  '#bp .bp-fig{background:#0f1a27;border-color:#2f3b4f}' +
+  '#bp .bp-fig{background:#fff;border-color:#e8ebf2}' +
   '#bp .bp-fig .lfig{flex:1 1 100%;width:100%;min-width:0;display:flex;gap:2vw;' +
   '  align-items:center;justify-content:center}' +
   '#bp .bp-fig .lfig>div{flex:1;min-width:0;text-align:center}' +
@@ -45,15 +45,15 @@ st.textContent =
   '  #bp .bp-fig svg{max-height:19vh}' +
   '  #bp-in.compact .bp-fig svg{max-height:12vh}' +
   '  #bp .bp-fig .lfig{gap:8px}}' +
-  '#bp .bp-fig .lcap{color:#93a2ba;font-weight:800;margin-top:3px;' +
+  '#bp .bp-fig .lcap{color:#4b5263;font-weight:800;margin-top:3px;' +
   '  font-size:clamp(11px,1vw,17px)}' +
   /* 슬라이드용 SVG 는 이 도구의 색을 그대로 쓴다 */
-  '#bp .sfig .ln{fill:none;stroke:#e7dec6;stroke-width:1.6}' +
-  '#bp .sfig .lnw{fill:none;stroke:#e7dec6;stroke-width:2.6;stroke-linejoin:round}' +
-  '#bp .sfig .dsh{fill:none;stroke:#8fa6bd;stroke-width:1.1;stroke-dasharray:4,3}' +
+  '#bp .sfig .ln{fill:none;stroke:#1c3247;stroke-width:1.6}' +
+  '#bp .sfig .lnw{fill:none;stroke:#1c3247;stroke-width:2.6;stroke-linejoin:round}' +
+  '#bp .sfig .dsh{fill:none;stroke:#5f7a94;stroke-width:1.1;stroke-dasharray:4,3}' +
   '#bp .sfig .fc{fill:#e7dec6;stroke:#1c3247;stroke-width:1.2}' +
-  '#bp .sfig .tx{fill:#93a2ba;font-size:7px;font-weight:700}' +
-  '#bp .sfig .tx.on{fill:#5bc8de}' +
+  '#bp .sfig .tx{fill:#4b5263;font-size:7px;font-weight:700}' +
+  '#bp .sfig .tx.on{fill:#0e7490}' +
   '#bp .sfig .vp{fill:#e2564a}';
 document.head.appendChild(st);
 
@@ -149,7 +149,7 @@ NEW.steps = S(280, 84,
     return '<rect class="ln" x="' + x + '" y="24" width="60" height="34" rx="6"/>' +
       '<text class="tx on" x="' + (x + 30) + '" y="20" text-anchor="middle" style="font-size:7px">' + (i + 1) + '단계</text>' +
       '<foreignObject x="' + (x + 3) + '" y="28" width="54" height="30">' +
-      '<div xmlns="http://www.w3.org/1999/xhtml" style="color:#cfd8e6;font-size:6px;line-height:1.35;' +
+      '<div xmlns="http://www.w3.org/1999/xhtml" style="color:#2b2f3a;font-size:6px;line-height:1.35;' +
       'text-align:center;font-family:sans-serif">' + t.replace(/^. /, '') + '</div></foreignObject>' +
       (i < 3 ? '<path class="dsh" d="M' + (x + 62) + ' 41 h5"/>' : '');
   }).join('') +
