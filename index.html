@@ -51,7 +51,16 @@
 
   .bigwrap{background:var(--paper);border-radius:12px;padding:14px 12px 12px;position:relative;margin-bottom:12px}
   .bigwrap .cap{position:absolute;top:9px;left:13px;font-family:ui-monospace,monospace;font-size:11px;color:#5b7286;letter-spacing:.1em}
-  #bigCv{width:100%;height:300px;display:block}
+  #bigCv,#qStageCv{width:100%;max-width:100%;height:300px;display:block}
+  .bigwrap .cap{position:static;display:block;letter-spacing:0;font-weight:600;line-height:1.45;font-family:inherit;font-size:.92rem;word-break:keep-all}
+  .choice .tx,.cell .nm,.segBtn{word-break:keep-all;overflow-wrap:anywhere}
+  .choice,.cell{min-width:0}
+  @media(max-width:560px){
+    .choice .tx{padding:6px 1px 9px;line-height:1.4}
+    .choices,.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .bigwrap{padding:8px 5px}
+    body.playing .subtitle,body.playing .eyebrow{display:none}
+  }
   @media(max-width:560px){#bigCv{height:250px}}
 
   .btn{border:none;border-radius:10px;background:var(--accent);color:#ffffff;font-weight:800;
@@ -195,7 +204,7 @@
 
 <!-- 그림 — 공용 도우미 fig.js(사본 금지) + 이 도구의 그림 모음 figs.js. 비교하기와 수업 슬라이드가 함께 쓴다 -->
 <script src="https://hongyul67-cpu.github.io/links/fig.js"></script>
-<script src="figs.js"></script>
+<script src="figs.js?v=20261216v1"></script>
 <script src="https://hongyul67-cpu.github.io/links/collector.js" data-tool="특수 투상도 비교기"></script>
 <script src="https://hongyul67-cpu.github.io/links/rank.js" data-tool="제도 마스터" data-pace="class"></script>
 <script>
@@ -292,22 +301,27 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[
 const SHAPES={
   L:{name:"L자 블록",boxes:[[0,0,0,3,1,2],[0,1,0,1,2,2]]},
   step:{name:"계단 블록",boxes:[[0,0,0,3,1,2],[0,1,0,2,1,2],[0,2,0,1,1,2]]},
-  house:{name:"집 모양",boxes:[[0,0,0,2,2,2],[2,0,0,1,1,2]]},
-  T:{name:"T자 블록",boxes:[[0,0,0,3,1,2],[1,1,0,1,2,2]]}
+  house:{name:"낮은 턱 블록",boxes:[[0,0,0,2,2,2],[2,0,0,1,1,2]]},
+  T:{name:"뒤집은 T자 블록",boxes:[[0,0,0,3,1,2],[1,1,0,1,2,2]]}
 };
 const SHAPE_IDS=Object.keys(SHAPES);
-// 상자 → 면(6개) 목록. 각 면은 4개 꼭짓점
+// 한 덩어리 블록의 외곽을 깊이 2만큼 밀어낸다. 맞닿은 상자 사이에 가짜 이음선이 생기지 않는다.
+const OUTLINES={
+ L:[[0,0],[3,0],[3,1],[1,1],[1,3],[0,3]],
+ step:[[0,0],[3,0],[3,1],[2,1],[2,2],[1,2],[1,3],[0,3]],
+ house:[[0,0],[3,0],[3,1],[2,1],[2,2],[0,2]],
+ T:[[0,0],[3,0],[3,1],[2,1],[2,3],[1,3],[1,1],[0,1]]
+};
 function facesOf(sh){
-  const F=[];
-  sh.boxes.forEach(([x,y,z,w,h,d])=>{
-    const X=x+w,Y=y+h,Z=z+d;
-    const v=[[x,y,z],[X,y,z],[X,Y,z],[x,Y,z],[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]];
-    [[0,1,2,3,"front"],[5,4,7,6,"back"],[4,0,3,7,"left"],[1,5,6,2,"right"],
-     [3,2,6,7,"top"],[4,5,1,0,"bottom"]].forEach(q=>{
-      F.push({pts:[v[q[0]],v[q[1]],v[q[2]],v[q[3]]],side:q[4]});
-    });
-  });
-  return F;
+ const ring=OUTLINES[SHAPE_IDS.find(id=>SHAPES[id]===sh)];
+ const at=z=>ring.map(([x,y])=>[x,y,z]);
+ const front=at(2),back=at(0);
+ const faces=[{pts:front.slice().reverse(),side:"front"},{pts:back,side:"back"}];
+ for(let i=0;i<ring.length;i++){
+   const j=(i+1)%ring.length,dx=ring[j][0]-ring[i][0],dy=ring[j][1]-ring[i][1];
+   faces.push({pts:[back[i],front[i],front[j],back[j]],side:dy>0?"right":dy<0?"left":dx>0?"bottom":"top"});
+ }
+ return faces;
 }
 function centerOf(sh){
   let mn=[9,9,9],mx=[-9,-9,-9];
@@ -330,7 +344,7 @@ function projDimetric(p){
   return [ p[0]*Math.cos(a1) - p[2]*kz*Math.cos(a2),
           -p[1] + p[0]*Math.sin(a1) + p[2]*kz*Math.sin(a2) ];
 }
-function projOblique(p,k,aDeg){const a=aDeg*D2R;return [p[0]+p[2]*k*Math.cos(a), -p[1]+p[2]*k*Math.sin(a)];}
+function projOblique(p,k,aDeg){const a=aDeg*D2R;return [p[0]-p[2]*k*Math.cos(a), -p[1]+p[2]*k*Math.sin(a)];}
 // 투시투상 — yaw/pitch 로 1점·2점·3점
 function projPersp(p,yaw,pitch,Dist,f){
   const cy=Math.cos(yaw),sy=Math.sin(yaw);
@@ -356,20 +370,20 @@ function vanishPt(dir,yaw,pitch,f){
 const METHODS={
   ortho:{label:"정투상도",sub:"정면도",vp:0,
     fn:(p)=>[p[0],-p[1]],
-    why:"물체를 <b>정면에서 수직으로</b> 투상해 실제 모양·치수가 그대로 나타납니다. 입체감은 없습니다."},
+    why:"물체를 <b>정면에서 수직으로</b> 투상해 정면에 평행한 면의 형상을 나타냅니다. 이 그림 한 장에서는 깊이가 보이지 않아요."},
   iso:{label:"등각투상도",sub:"세 축 120°",vp:0,
     fn:(p)=>projIso(p),
-    why:"<b>축측 투상도</b>의 하나. 밑면을 지면과 <b>30°</b>로 기울여 세 모서리가 서로 <b>120°</b>를 이루게 그립니다. 세 축 길이 비율은 <b>1 : 1 : 1</b>. 평행투상이라 <b>소실점이 없습니다</b>."},
+    why:"<b>축측 투상도</b>의 하나. 이 예는 수직축을 세우고 나머지 두 축이 수평선과 각각 <b>30°</b>를 이루게 해 세 모서리가 서로 <b>120°</b>를 이루게 그립니다. 세 축의 척도 비율은 <b>1 : 1 : 1</b>. 평행투상이라 <b>소실점이 없습니다</b>."},
   dim:{label:"부등각투상도",sub:"축각 5°·45°",vp:0,
     fn:(p)=>projDimetric(p),
-    why:"등각과 같은 <b>축측 투상도</b>지만 세 축의 경사가 서로 달라요. 축선 두 개는 같은 척도로, "
+    why:"등각과 같은 <b>축측 투상도</b>지만 등각과 달리 세 축을 같은 척도로 그리지 않아요. 축선 두 개는 같은 척도로, "
        +"나머지 하나는 <b>1/2</b>(또는 3/4)로 줄여 그립니다. 2022 교과서 예는 축각 <b>15°·30°</b>에 길이비 <b>1 : 1 : 3/4</b> — 이 화면은 차이가 잘 보이게 축각 5°·45°, 1 : 1 : 1/2 로 그렸어요."},
   cav:{label:"사투상도 (카발리에)",sub:"깊이 1배",vp:0,
     fn:(p)=>projOblique(p,1,45),
-    why:"<b>정면은 정투상도의 정면도와 같은 크기</b>로 그리고, 윗면·옆면만 수평선과 <b>30°·45°·60°</b> 중 하나로 기울여 그립니다. 카발리에는 깊이를 <b>1배</b>로 그려 다소 길어 보입니다(축성 제도에서 쓰는 1 : 1 : 1 방식)."},
+    why:"<b>정면은 정투상도의 정면도와 같은 비율</b>로 그리고, 깊이축을 수평선과 <b>30°·45°·60°</b> 중 하나로 기울여 그립니다. 카발리에는 깊이를 <b>1배</b>로 그려 다소 길어 보입니다(축성 제도에서 쓰는 1 : 1 : 1 방식)."},
   cab:{label:"사투상도 (캐비닛)",sub:"깊이 1/2배",vp:0,
     fn:(p)=>projOblique(p,0.5,45),
-    why:"사투상도 중 경사각 <b>45°</b>, 깊이를 <b>1/2</b>로 줄여 그리는 방식입니다. 정육면체를 사투상으로 그릴 때 <b>가장 자연스럽게</b> 보이는 것이 이 조건이라 가구 제도(1 : 1 : 1/2)에 씁니다."},
+    why:"사투상도 중 경사각 <b>45°</b>, 깊이를 <b>1/2</b>로 줄여 그리는 방식입니다. 같은 경사각의 카발리에보다 깊이가 덜 강조됩니다. 가구를 설명하는 그림에 쓰이는 예입니다."},
   p1:{label:"1점 투시도",sub:"소실점 1개",vp:1,yaw:0,pitch:0,
     fn:(p,t)=>projPersp(p,0,0,t.dist,t.f),
     why:"<b>평행 투시도</b>라고도 합니다. 화면에 <b>한 면이 평행</b>하게 놓여, 깊이 방향 모서리만 <b>한 점</b>으로 모입니다. 실내·복도 그림에 씁니다."},
@@ -391,92 +405,74 @@ function fit(cv){
   return {c,w,h};
 }
 const TONE={front:"#e7dec6",back:"#cfc2a3",left:"#dbcfb0",right:"#cfc2a3",top:"#f3ecd9",bottom:"#c3b596"};
-function drawShape(cv,shId,mid,opt){
-  opt=opt||{};
-  const {c,w,h}=fit(cv);
-  const sh=SHAPES[shId], M=METHODS[mid];
-  const ctr=centerOf(sh);
-  const t={dist:opt.dist||5,f:opt.f||420};
-  const P=p=>M.fn([p[0]-ctr[0],p[1]-ctr[1],p[2]-ctr[2]],t);
-  const faces=facesOf(sh).map(f=>({pts:f.pts.map(P),side:f.side,
-    /* 뒤에서 남기는 면(signedArea>0)은 관측자가 +x·+y·+z 쪽에 있을 때 보이는 면이다.
-       그런데 정렬 키만 -z 를 써서 '가장 가까운 면'이 오히려 맨 아래에 깔렸다 → +z 로 맞춘다 */
-    z:f.pts.reduce((s,p)=>s+(p[0]-ctr[0])+(p[1]-ctr[1])+(p[2]-ctr[2]),0)/4}));
-  let mnX=1e9,mxX=-1e9,mnY=1e9,mxY=-1e9;
-  faces.forEach(f=>f.pts.forEach(p=>{mnX=Math.min(mnX,p[0]);mxX=Math.max(mxX,p[0]);mnY=Math.min(mnY,p[1]);mxY=Math.max(mxY,p[1]);}));
-  const objW=Math.max(.01,mxX-mnX), objH=Math.max(.01,mxY-mnY);
-
-  // 소실점을 미리 구해 화면 범위에 포함시킨다 (안 그러면 화면 밖이라 안 보임)
-  let vps=[];
-  if(opt.showVP && M.vp>0){
-    const yaw=M.yaw||0, pitch=M.pitch||0;      // 투상 정의와 반드시 같은 값을 써야 소실점이 맞는다
-    const cx0=(mnX+mxX)/2, cy0=(mnY+mxY)/2;
-    const LIM=Math.max(objW,objH)*3.2;                  // 너무 먼 소실점은 제외(물체가 점처럼 작아짐)
-    [[1,0,0],[0,0,1],[0,1,0]].forEach(d=>{
-      const v=vanishPt(d,yaw,pitch,t.f); if(!v) return;
-      if(Math.abs(v[0]-cx0)>LIM||Math.abs(v[1]-cy0)>LIM) return;
-      vps.push(v);
-      mnX=Math.min(mnX,v[0]);mxX=Math.max(mxX,v[0]);
-      mnY=Math.min(mnY,v[1]);mxY=Math.max(mxY,v[1]);
-    });
-  }
-  const pad=opt.pad||22;
-  const s=Math.min((w-pad*2)/Math.max(.01,mxX-mnX),(h-pad*2)/Math.max(.01,mxY-mnY));
-  const ox=(w-(mxX-mnX)*s)/2-mnX*s, oy=(h-(mxY-mnY)*s)/2-mnY*s;
-  const S=p=>[ox+p[0]*s,oy+p[1]*s];
-  // 수렴선 + 소실점 표시
-  if(vps.length){
-    c.save();
-    const corners=[];
-    faces.forEach(f=>f.pts.forEach(p=>{
-      const k=p[0].toFixed(1)+","+p[1].toFixed(1);
-      if(!corners.some(q=>q.k===k)) corners.push({k,p});
-    }));
-    // 선이 너무 많으면 지저분해져 바깥쪽 꼭짓점 위주로 추림
-    const cx1=(mnX+mxX)/2, cy1=(mnY+mxY)/2;
-    corners.sort((a,b)=>Math.hypot(b.p[0]-cx1,b.p[1]-cy1)-Math.hypot(a.p[0]-cx1,a.p[1]-cy1));
-    const useCorners=corners.slice(0,4);      // 바깥쪽 4개만 — 선이 많으면 지저분해짐
-    c.strokeStyle="rgba(226,86,74,.34)";c.lineWidth=1;c.setLineDash([5,4]);
-    vps.forEach(v=>{
-      const vp=S(v);
-      useCorners.forEach(q=>{const a=S(q.p);
-        c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(vp[0],vp[1]);c.stroke();});
-    });
-    c.restore();
-  }
-  /* 뒷면까지 전부 그려서 속이 비치는 서피스처럼 보였다.
-     화면에 찍힌 다각형의 감김 방향으로 바깥을 보는 면만 남긴다.
-     (투영이 등각이든 사투상이든 투시든 똑같이 통한다) */
-  const signedArea=pts=>{
-    let a=0;
-    for(let i=0;i<pts.length;i++){ const p=S(pts[i]), q=S(pts[(i+1)%pts.length]);
-      a += p[0]*q[1] - q[0]*p[1]; }
-    return a/2;
-  };
-  const vis=faces.filter(f=>signedArea(f.pts) > 0);
-  vis.sort((a,b)=>a.z-b.z);
-  vis.forEach(f=>{
-    c.beginPath();
-    f.pts.forEach((p,i)=>{const q=S(p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);});
-    c.closePath();
-    c.fillStyle=TONE[f.side]||"#e7dec6";c.fill();
-    c.strokeStyle="#1c3247";c.lineWidth=opt.lw||1.5;c.lineJoin="round";c.stroke();
-  });
-  // 소실점 표시는 물체 '위'에 — 1점 투시는 소실점이 물체 한가운데라 뒤에 그리면 가려진다
-  if(vps.length){
-    c.save();
-    vps.forEach(v=>{
-      const vp=S(v);
-      c.fillStyle="#fff";c.beginPath();c.arc(vp[0],vp[1],7,0,7);c.fill();
-      c.fillStyle="#e2564a";c.beginPath();c.arc(vp[0],vp[1],5,0,7);c.fill();
-      c.strokeStyle="#8f2b21";c.lineWidth=1.2;c.stroke();
-      c.fillStyle="#8f2b21";c.font="700 11px ui-monospace,monospace";
-      c.fillText("VP",vp[0]+9,vp[1]-7);
-    });
-    c.restore();
-  }
+// 교사 화면과 인쇄용 SVG, 학생 게임 캔버스에 같은 투영 좌표를 쓴다.
+function picture(shId,mid,opt,w,h){
+ const sh=SHAPES[shId], M=METHODS[mid], t={dist:opt.dist||5,f:420},ctr=centerOf(sh);
+ // 한 모서리에서 보는 1점 투시. 원근 중심이 앞면 뒤에 숨지 않도록 관찰 위치를 옆과 위로 옮긴다.
+ const P=p=>M.fn([p[0]-ctr[0]-(mid==="p1"?2.25:0),p[1]-ctr[1]-(mid==="p1"||mid==="p2"?2.35:0),p[2]-ctr[2]],t);
+ const area=points=>points.reduce((v,p,i)=>{const q=points[(i+1)%points.length];return v+p[0]*q[1]-q[0]*p[1];},0);
+ const faces=facesOf(sh).map(f=>{
+   const pts=f.pts.map(P),z=f.pts.reduce((sum,p)=>sum+p[0]+p[1]+p[2],0)/pts.length;
+   return {pts,src:f.pts,side:f.side,z};
+ }).filter(f=>area(f.pts)>1e-7).sort((a,b)=>a.z-b.z);
+ const axes=[[1,0,0],[0,0,1],[0,1,0]],vps=[];
+ if(opt.showVP&&M.vp)axes.forEach(dir=>{
+  const v=vanishPt(dir,M.yaw||0,M.pitch||0,t.f);
+  if(v)vps.push({v,axis:dir.indexOf(1)});
+ });
+ const pts=faces.flatMap(f=>f.pts).concat(vps.map(p=>p.v));
+ const min=k=>Math.min(...pts.map(p=>p[k])),max=k=>Math.max(...pts.map(p=>p[k]));
+ const x0=min(0),x1=max(0),y0=min(1),y1=max(1);
+ const pad=Math.max(opt.pad||14,vps.length?28:9);
+ const k=Math.min((w-2*pad)/(x1-x0),(h-2*pad)/(y1-y0));
+ const map=p=>[w/2+(p[0]-(x0+x1)/2)*k,h/2+(p[1]-(y0+y1)/2)*k];
+ const lines=[];
+ vps.forEach(({v,axis})=>{
+   const edges=[];
+   faces.forEach(f=>f.src.forEach((p,i)=>{
+     const j=(i+1)%f.pts.length;
+     if(p[axis]===f.src[j][axis])return;
+     const a=map(f.pts[i]),b=map(f.pts[j]),q=map(v);
+     const aD=Math.hypot(a[0]-q[0],a[1]-q[1]),bD=Math.hypot(b[0]-q[0],b[1]-q[1]);
+     const far=aD>bD?a:b;
+     if(Math.abs(aD-bD)>0.2)edges.push({p:far,angle:Math.atan2(far[1]-q[1],far[0]-q[0]),len:Math.abs(aD-bD)});
+   }));
+   // 실제로 그 방향인 모서리 중 서로 다른 두 직선을 골라 연장한다.
+   edges.sort((a,b)=>b.len-a.len);
+   const first=edges[0];
+   if(!first)return;
+   const other=edges.reduce((p,q)=>Math.abs(Math.sin(q.angle-first.angle))>Math.abs(Math.sin(p.angle-first.angle))?q:p);
+   for(const e of [first,other])lines.push({a:e.p,b:map(v)});
+ });
+ return {faces:faces.map(f=>({pts:f.pts.map(map),color:TONE[f.side]||'#e7dec6'})),lines,vps:vps.map(p=>map(p.v))};
 }
-
+function drawShape(cv,shId,mid,opt={}){
+ const {c,w,h}=fit(cv);
+ if(w<60||h<60)return;
+ const scene=picture(shId,mid,opt,w,h);
+ c.lineJoin="round";c.lineWidth=opt.lw||1.6;c.strokeStyle="#1c3247";
+ for(const f of scene.faces){
+   c.beginPath();f.pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();
+   c.fillStyle=f.color;c.fill();c.stroke();
+ }
+ c.save();c.setLineDash([4,3]);c.lineWidth=1;c.strokeStyle="#b44e34";
+ for(const l of scene.lines){c.beginPath();c.moveTo(...l.a);c.lineTo(...l.b);c.stroke();}
+ c.restore();
+ for(const [x,y] of scene.vps){
+   c.fillStyle="#ad351b";c.beginPath();c.arc(x,y,4.5,0,Math.PI*2);c.fill();
+   c.font="bold 12px system-ui";c.fillText("VP",x-8,y-8);
+ }
+}
+function shapeSVG(sh,mid,opt={}){
+ const w=mid==="p2"?600:440,h=mid==="p2"?226:286;
+ const scene=picture(sh,mid,opt,w,h);
+ const fmt=p=>p.map(v=>v.toFixed(2)).join(',');
+ let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+SHAPES[sh].name+' 관찰 그림">';
+ for(const f of scene.faces)s+='<polygon fill="'+f.color+'" stroke="#1c3247" stroke-linejoin="round" stroke-width="2" points="'+f.pts.map(fmt).join(' ')+'"/>';
+ for(const l of scene.lines)s+='<path stroke="#b44e34" stroke-width="1.5" stroke-dasharray="5 4" d="M'+fmt(l.a)+' L'+fmt(l.b)+'"/>';
+ for(const [x,y] of scene.vps)s+='<g transform="translate('+fmt([x,y])+')" fill="#ae3d1c"><circle r="6"/><text text-anchor="middle" y="-9" font-weight="bold" font-size="16">VP</text></g>';
+ return s+'</svg>';
+}
 /* ============ 비교하기 ============ */
 const el=id=>document.getElementById(id);
 const gallery=el("gallery"),bigCv=el("bigCv"),bigCap=el("bigCap"),learnExplain=el("learnExplain"),
@@ -535,7 +531,7 @@ function renderLearn(){
   ctlWrap.style.display=isP?"block":"none";
   if(isP){ ctlName.textContent="시점 거리 (가까울수록 원근이 강해짐)"; ctlVal.textContent=dist.toFixed(1); }
   learnExplain.innerHTML="<b>"+M.label+"</b> — "+M.why+
-    "<br>소실점 <b>"+M.vp+"개</b>"+(M.vp===0?" (평행투상: 평행한 모서리는 끝까지 평행)":" (투시투상: 평행한 모서리가 한 점으로 모임)");
+    "<br>소실점 <b>"+M.vp+"개</b>"+(M.vp===0?" (평행투상: 평행한 모서리는 끝까지 평행)":" (투시투상: 화면과 나란하지 않은 모서리는 방향별로 한 점에 모임)");
 }
 ctlRange.addEventListener("input",()=>{ dist=3.5+parseFloat(ctlRange.value)*7; renderLearn(); });
 
@@ -544,21 +540,26 @@ const qPrompt=el("qPrompt"),qChoices=el("qChoices"),qStageCv=el("qStageCv"),qCap
       qToast=el("qToast"),qExplain=el("qExplain"),btnSubmit=el("btnSubmit"),btnNext=el("btnNext");
 let quiz={type:null,total:8,round:1,score:0,combo:0,best:0,answered:false,sel:null,q:null,log:[],wrongDetail:[],started:0};
 
-function makeQ(type){
-  const sh=pick(SHAPE_IDS);
-  if(type==="kind"){
-    const mid=pick(GALLERY);
-    const pool=shuffle(GALLERY.filter(m=>m!==mid)).slice(0,3);
-    const opts=shuffle([{m:mid,ok:true},...pool.map(m=>({m,ok:false}))]);
-    return {type,sh,mid,opts,answer:opts.findIndex(o=>o.ok),
-      prompt:"이 그림은 어떤 <b>투상법</b>으로 그린 것일까요?",cap:"투상도"};
-  }
-  // vp : 소실점 개수
-  const mid=pick(GALLERY);
+// 연습은 투상법 8종을 한 번씩, 종합은 그림이 다른 20종을 두 유형에 고르게 배치한다.
+function makeQ(type,sh,mid){
   const n=METHODS[mid].vp;
-  const opts=shuffle([0,1,2,3].map(v=>({v,ok:v===n})));
-  return {type,sh,mid,opts,answer:opts.findIndex(o=>o.ok),
-    prompt:"이 그림의 <b>소실점</b>은 몇 개일까요?",cap:"투상도"};
+  const opts=type==='kind'
+    ?shuffle([mid,...shuffle(GALLERY.filter(x=>x!==mid)).slice(0,3)].map(m=>({m,ok:m===mid})))
+    :shuffle([0,1,2,3].map(v=>({v,ok:v===n})));
+  const target=type==='kind'?'비교한 여덟 그림 중 어떤 <b>투상법</b>을 쓴 예인가요?':'폭·높이·깊이 방향의 모서리를 연장하면 <b>소실점</b>은 몇 개인가요?';
+  return {type,sh,mid,opts,answer:opts.findIndex(o=>o.ok),prompt:target,
+    cap:SHAPES[sh].name+' · 폭 3, 깊이 2'};
+}
+function makeDeck(mode){
+ const pool=shuffle(GALLERY.slice()), all=[];
+ const count=mode==="exam"?20:8;
+ const order=Object.fromEntries(pool.map(id=>[id,shuffle(SHAPE_IDS.slice())]));
+ for(let n=0;n<count;n++){
+   const mid=pool[n%8],i=Math.floor(n/8);
+   const type=mode==="exam"?((n+i)%2===0?"kind":"vp"):mode;
+   all.push(makeQ(type,order[mid][i],mid));
+ }
+ return shuffle(all);
 }
 function renderQ(){
   const q=quiz.q;
@@ -570,8 +571,7 @@ function renderQ(){
     const b=document.createElement("button");b.className="choice";b.type="button";
     const num=document.createElement("span");num.className="num";num.textContent="①②③④"[i];b.appendChild(num);
     const t=document.createElement("div");t.className="tx";
-    if(q.type==="kind") t.innerHTML=METHODS[o.m].label+"<small>"+METHODS[o.m].sub+"</small>";
-    else t.innerHTML=o.v+"개"+"<small>"+(o.v===0?"평행투상":"투시투상")+"</small>";
+    t.textContent=q.type==="kind"?METHODS[o.m].label:o.v+"개";
     b.appendChild(t);
     b.onclick=()=>{if(quiz.answered)return;quiz.sel=i;btnSubmit.disabled=false;
       qChoices.querySelectorAll(".choice").forEach(x=>x.classList.toggle("sel",x===b));};
@@ -580,10 +580,10 @@ function renderQ(){
   paint.forEach(f=>f());
   quiz.answered=false;quiz.sel=null;
   btnSubmit.disabled=true;btnSubmit.classList.remove("hidden");
-  btnNext.classList.add("hidden");qExplain.classList.add("hidden");
+  btnNext.classList.add("hidden");qExplain.classList.add("hidden");qExplain.replaceChildren();
   qToast.className="toast go";qToast.innerHTML="보기를 고른 뒤 <b>제출</b>을 누르세요.";
   el("qRound").textContent=quiz.round;el("qTotal").textContent=quiz.total;
-  el("qScore").textContent=quiz.score;el("qCombo").textContent="연속 "+quiz.combo;
+  el("qScore").textContent=quiz.type==="exam"?"—":quiz.score;el("qCombo").textContent=quiz.type==="exam"?"채점은 마지막에":"연속 "+quiz.combo;
 }
 function submitQ(){
   if(quiz.answered||quiz.sel==null)return;
@@ -604,28 +604,17 @@ function submitQ(){
   const M=METHODS[q.mid];
   qExplain.innerHTML="<b>"+M.label+"</b> (소실점 "+M.vp+"개)<br>"+M.why;
   qExplain.classList.remove("hidden");
-  btnSubmit.classList.add("hidden");btnNext.classList.remove("hidden");
+  btnSubmit.disabled=true;btnSubmit.classList.add("hidden");btnNext.classList.remove("hidden");
   btnNext.textContent=quiz.round>=quiz.total?"결과 보기 →":"다음 문제 →";
 }
 function startQuiz(type,total){
   const rv=el("qReview"); if(rv) rv.remove();
   quiz={type,total:total||8,round:1,score:0,combo:0,best:0,answered:false,sel:null,rev:[],q:null,log:[],started:Date.now(),wrongDetail:[],used:new Set()};
-  quiz.q=nextQ();renderQ();
+  quiz.deck=makeDeck(type);quiz.q=nextQ();renderQ();
 }
-/* 같은 그림·같은 투상법이 한 세트 안에서 다시 나오지 않게 한다
-   (예전에는 8문항 중 1번과 4번이 완전히 같은 문제로 나오기도 했다) */
-const nextQ=()=>{
-  const t = quiz.type==="exam" ? pick(["kind","vp"]) : quiz.type;
-  let q=null;
-  for(let i=0;i<60;i++){
-    q=makeQ(t);
-    const k=t+"|"+q.mid+"|"+q.sh;
-    if(!quiz.used.has(k)){ quiz.used.add(k); return q; }
-  }
-  return q;   /* 조합을 다 쓰면 그때는 그대로 낸다 */
-};
+const nextQ=()=>quiz.deck[quiz.round-1];
 btnSubmit.onclick=submitQ;
-btnNext.onclick=()=>{if(quiz.round>=quiz.total){finish();return;}quiz.round++;quiz.q=nextQ();renderQ();};
+btnNext.onclick=()=>{if(!quiz.answered)return;if(quiz.round>=quiz.total){finish();return;}quiz.round++;quiz.q=nextQ();renderQ();};
 el("btnRestart").onclick=()=>startQuiz(quiz.type,quiz.total);
 /* ══ 종합시험 — 채점을 끝으로 미루고 오답노트로 보여준다 ═══════════════
    연습(도전 ①②③)은 지금처럼 제출하면 바로 정답이 보인다.
@@ -776,6 +765,8 @@ const TABS=[["tabLearn","learn"],["tabKind","kind"],["tabVP","vp"],["tabExam","e
 function setMode(m){
   TABS.forEach(([id,v])=>el(id).setAttribute("aria-pressed",v===m));
   const learn=m==="learn";
+  el("openBoard").parentElement.hidden=!learn;
+  document.body.classList.toggle("playing",!learn);
   el("secLearn").classList.toggle("hidden",!learn);
   el("secQuiz").classList.toggle("hidden",learn);
   if(learn)renderLearn();else startQuiz(m,m==="exam"?20:8);
@@ -784,12 +775,9 @@ TABS.forEach(([id,v])=>el(id).onclick=()=>setMode(v));
 let rt=null;
 addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{
   if(el("secLearn").classList.contains("hidden")){
-    if(!quiz.q)return;
-    /* 이미 채점한 문제를 renderQ 로 다시 만들면 보기 잠금이 풀려
-       답을 고쳐 점수를 또 얻을 수 있었다(채점 1회 위반). 그림만 다시 그린다.
-       종합시험은 채점을 끝으로 미루므로 소실점을 여기서도 보이면 안 된다. */
-    if(quiz.answered) drawShape(qStageCv,quiz.q.sh,quiz.q.mid,{showVP:quiz.type!=="exam",dist:5});
-    else renderQ();
+    // 크기가 달라져도 선택과 채점 상태는 그대로 두고 그림만 다시 그린다.
+    if(!quiz.q||!qChoices.childElementCount)return;
+    drawShape(qStageCv,quiz.q.sh,quiz.q.mid,{showVP:quiz.answered&&quiz.type!=="exam",dist:5});
   } else renderLearn();},180);});
 
 el("shapeSeg").querySelector(".segBtn").setAttribute("aria-pressed","true");
@@ -799,53 +787,13 @@ setMode("learn");
    원고는 lesson.js, 화면은 links 의 공용 board-pro.js 다 — 저장소마다 사본을 두지 않는다.
    비교하기 화면은 학생이 직접 만져 보는 것이고, 이쪽은 교실 앞에 띄우는 것이다.
    그림은 lesson.js 가 아래 drawShape 를 그대로 불러 그린다(소실점 계산까지 도구 것 그대로). */
-window.TFIG = { drawShape:drawShape, SHAPES:SHAPES, METHODS:METHODS };
+window.TFIG = { shapeSVG:shapeSVG, drawShape:drawShape, SHAPES:SHAPES, METHODS:METHODS };
 
-/* 그림·캡션·발문·퀴즈 글자에 그 장 빈칸({{답}})이 있으면 빈칸을 다 열 때까지 흐림으로 감싼다(12-09).
-   원고(LESSON)는 그대로 두고 감싼 사본을 넘긴다 — 띄어쓰기·기호는 빼고 견준다 */
-function veilDeck(src){
-  var norm = function(x){ return String(x).replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ').replace(/[\s·,()\[\]~\-–—→\/:.「」]+/g,''); };
-  var leak = function(txt, pts){
-    var T = norm(txt), re = /\{\{([^}]+)\}\}/g, m, all = (pts||[]).join(' ');
-    while((m = re.exec(all))){ var A = norm(m[1]); if(A && T.indexOf(A) >= 0) return true; }
-    return false;
-  };
-  veilDeck.leak = leak;   /* 그림 함수(fig)에서도 쓴다 */
-  var QLOCK = function(w){ return '<span class="gi-qlock">🔒 빈칸을 다 열면 '+w+'가 보여요</span>'; };
-  var VW = function(x){ return '<span class="gi-veil">'+x+'</span>'; };
-  if(!src) return src;
-  return src.map(function(s){
-    var o = {}; for(var k in s) o[k] = s[k];
-    var lk = function(t){ return t != null && t !== '' && leak(t, o.pts); };
-    if(lk(o.cap)) o.cap = VW(o.cap);
-    if(o.svg && leak(o.svg, o.pts)) o.svg = '<div class="gi-vw"><div class="gi-veil">' + o.svg + '</div></div>';
-    if(lk(o.ask)) o.ask = QLOCK('발문') + VW(o.ask);
-    if(o.ansq && (lk(o.ansq) || (o.anso||[]).some(lk) || lk(o.anse))){
-      o.ansq = QLOCK('퀴즈') + VW(o.ansq);
-      o.anso = (o.anso||[]).map(VW);
-      if(o.anse) o.anse = VW(o.anse);
-    } else if(!o.ansq && lk(o.anse)) o.anse = VW(o.anse);
-    return o;
-  });
-}
-/* 메뉴째 넘기는 도구용 — 덱마다 veilDeck 사본, 그림 함수는 흐림으로 감싼다 */
-function veilMenu(menu){
-  return (menu||[]).map(function(m){
-    return (m.run && m.run.kind==='lesson') ? Object.assign({}, m, {run:Object.assign({}, m.run, {deck:veilDeck(m.run.deck)})}) : m;
-  });
-}
-function veilFig(fn){
-  if(!veilDeck.leak) veilDeck([]);
-  return function(s){
-    var h = fn ? fn(s) : '';
-    return (h && veilDeck.leak(h, s.pts)) ? '<div class="gi-vw"><div class="gi-veil">'+h+'</div></div>' : h;
-  };
-}
 el("openBoard").onclick = function(){
   if(!window.BoardPro || !(window.LESSON||[]).length){
     alert('수업 슬라이드를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
   }
-  const ALL=veilDeck(window.LESSON), LF=window.LESSFIG||{};
+  const ALL=window.LESSON, LF=window.LESSFIG||{};
   const units=[];
   ALL.forEach(s=>{ if(units.indexOf(s.u)<0) units.push(s.u); });
   const menu = units.map(u=>{
@@ -861,10 +809,9 @@ el("openBoard").onclick = function(){
               run:{ kind:'blank' } });
   BoardPro.open({
     title:'📽️ 특수 투상도 · 수업 슬라이드',
-    sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>'+
-        '요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
+    sub:'그림 관찰 → 설명 → 같이 복습하자 · 단원별 형성평가 별도',
     menu: menu,
-    fig: veilFig(s => (s.fig && LF[s.fig]) ? LF[s.fig]() : '')
+    fig: s => (s.fig && LF[s.fig]) ? LF[s.fig]() : ''
   });
 };
 })();
@@ -875,22 +822,10 @@ el("openBoard").onclick = function(){
 <script src="https://hongyul67-cpu.github.io/links/chalk.js"></script>
 <!-- 수업 슬라이드 — 원고(lesson.js)는 이 저장소 것, 화면(board-pro.js)은 links 의 공용 파일이다.
      저장소마다 사본을 두지 않는다. 뷰어를 고칠 일이 생기면 links 저장소에서 고친다. -->
-<script src="lesson.js"></script>
-<!-- 수업 슬라이드 정답 유출 막기(12-09) — 그림·캡션·발문·퀴즈 글자에 그 장의 빈칸 답이 있으면 빈칸을 다 열 때까지 흐리게 가린다.
-     재료기호 · 전자회로 마스터와 같은 방식. 빈칸(.bp-bl)이 하나라도 닫혀 있으면 흐림 — 열리는 대로 CSS 가 알아서 걷는다. 크게 보기 창(#bp-zin)도 같다. -->
-<style>
-.gi-vw{position:relative}
-.gi-veil{transition:filter .35s,opacity .35s}
-span.gi-veil{display:inline-block}
-#bp-in:has(.bp-bl:not(.on)) .gi-veil,#bp-zin:has(.bp-bl:not(.on)) .gi-veil{filter:blur(9px) grayscale(.3);opacity:.75}
-.gi-vw::after{content:"🔒 빈칸을 다 열면 그림이 보여요";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:12px;padding:.35em .9em;font-size:clamp(12px,1.1vw,20px);font-weight:700;white-space:nowrap;pointer-events:none;display:none}
-#bp-in:has(.bp-bl:not(.on)) .gi-vw::after,#bp-zin:has(.bp-bl:not(.on)) .gi-vw::after{display:block}
-.gi-qlock{display:none;font-size:.78em;font-weight:700;background:#fff;color:#2b2f3a;border:2px solid #c9d3ea;border-radius:10px;padding:.05em .6em;margin-right:.45em;vertical-align:middle}
-#bp-in:has(.bp-bl:not(.on)) .gi-qlock,#bp-zin:has(.bp-bl:not(.on)) .gi-qlock{display:inline-block}
-.ps-root .gi-qlock{display:none!important}
-</style>
+<script src="lesson.js?v=20261216v1"></script>
+
 <script src="https://hongyul67-cpu.github.io/links/board-pro.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/lesson-nav.js" defer></script><!-- 작도와 투상 · 수업 슬라이드 장 주소와 관련 자료(응용 유인물 · 보충지 · 실습 과제 · 같은 개념 장) -->
-<script src="slide-materials.js"></script>
+<script src="slide-materials.js?v=20261216v1"></script>
 </body>
 </html>
